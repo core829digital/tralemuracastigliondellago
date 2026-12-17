@@ -264,15 +264,28 @@
     return { t, r: side, b, l: side, R: fw / 2, Ry: Math.min(fw / 2, fh * (isMobile() ? 0.42 : 0.34)) };
   };
 
-  // stato iniziale: arco chiuso dal basso
-  const a0 = archBox();
-  gsap.set(gateClip, { clipPath: clip({ ...a0, t: a0.t + a0.h }) });
+  /* Forma della soglia calcolata a ogni fotogramma (nessuna interpolazione di stringhe:
+     il browser normalizza clip-path e GSAP mescolerebbe i numeri, appiattendo l'arco).
+     rise: 0 → arco chiuso dal basso, 1 → arco pieno
+     open: 0 → arco, 1 → tutto schermo (la cupola si allarga e si spiana solo alla fine) */
+  const gateShape = { rise: 0, open: 0 };
+  const drawGate = () => {
+    const a = archBox(), vw = window.innerWidth, vh = window.innerHeight;
+    const o = gateShape.open, k = 1 - o * o;
+    const t = (a.t + a.h * (1 - gateShape.rise)) * (1 - o);
+    const r = a.r * (1 - o), l = a.l * (1 - o), b = a.b * (1 - o);
+    const w = vw - l - r, h = Math.max(vh - t - b, 0);
+    const rx = (w / 2) * k;
+    const ry = Math.min(w / 2, Math.max(a.R, h * 0.62)) * k;
+    gateClip.style.clipPath = clip({ t, r, b, l, R: rx, Ry: Math.min(ry, h) });
+  };
+  drawGate();
   gsap.set(gateImg, { scale: 1.35 });
   gsap.set('.gate__word .char', { yPercent: 115 });
   gsap.set('[data-gate-in]', { opacity: 0, y: 14 });
 
   const intro = gsap.timeline({ delay: 0.2 })
-    .to(gateClip, { clipPath: clip(a0), duration: 1.7, ease: 'mura' })
+    .to(gateShape, { rise: 1, duration: 1.7, ease: 'mura', onUpdate: drawGate })
     .to(gateImg, { scale: 1.12, duration: 2.6, ease: 'expo.out' }, '<')
     .to('[data-gate-in]', { opacity: 1, y: 0, duration: 1.1, stagger: 0.14, ease: 'power3.out' }, '-=1.1')
     .to('.gate__word .char', { yPercent: 0, duration: 1.2, stagger: 0.045, ease: 'expo.out' }, '-=1.25');
@@ -317,7 +330,7 @@
     tl.fromTo('.pill', { autoAlpha: 0, y: -28 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'expo.out' }, 1.35);
     root.classList.remove('is-gated');
     tl.to(['.gate__bottom', '.gate__top'], { opacity: 0, y: -18, duration: 0.7, ease: 'power2.in', stagger: 0.06 }, 0)
-      .to(gateClip, { clipPath: FULL, duration: 1.8, ease: 'mura' }, 0.25)
+      .to(gateShape, { rise: 1, open: 1, duration: 1.8, ease: 'mura', onUpdate: drawGate }, 0.25)
       .to(gateImg, { scale: 1, duration: 2.3, ease: 'mura' }, 0.25)
       .fromTo('.genesi__copy > *', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 1.2, stagger: 0.14, ease: 'power3.out' }, 1.35)
       .to('.genesi__scroll', { opacity: 1, duration: 0.9 }, 1.8)
@@ -342,10 +355,7 @@
     });
     gsap.set(caps[0], { left: f.l, top: vh - f.b + 18 });
     gsap.set(caps[1], { right: f.r, top: vh - f.b + 18 });
-    if (gated && intro.progress() === 1) {
-      const a = archBox();
-      gsap.set(gateClip, { clipPath: clip(a) });
-    }
+    if (gated) drawGate();
   };
   layoutGenesi();
   ScrollTrigger.addEventListener('refreshInit', layoutGenesi);
