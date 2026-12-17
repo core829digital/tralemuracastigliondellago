@@ -12,9 +12,9 @@ Il sito è pensato come un libro da sfogliare: si entra da una soglia, si attrav
 | # | Sezione | Cosa succede |
 |---|---|---|
 | 1 | **Soglia** | Una finestra ad arco si apre sulla Rocca e sul lago, il nome “Tra le Mura” sale lettera per lettera, un contatore segue il caricamento. Lo scroll è bloccato finché non si preme **Entra** (o si scorre). |
-| 2 | **Genesi** | L'arco si spalanca a tutto schermo e appare il testo introduttivo. Scorrendo, la foto si ritira dentro una cornice su fondo travertino. |
-| 3 | **Manifesto** | La sezione in pietra si apre come un portale: “Più di un borgo, il cuore di una comunità.”, con i tre “Benvenuti da…” su piedistalli. |
-| 4 | **Il libro** | Tre capitoli in orizzontale (I · Il Borgo, II · Le Botteghe, III · Le Tradizioni). Ogni capitolo ha una testata da giornale e una fila di archi; l'arco centrale si allarga a tutto schermo e compare il titolo in corsivo, poi la doppia pagina editoriale scorre di lato fino al capitolo successivo. |
+| 2 | **Genesi** | L'arco si spalanca a tutto schermo e appare il testo introduttivo. Scorrendo, la foto si ritira dentro una cornice con la sommità ad arco, che riprende l'arco della soglia: la prima e la seconda animazione formano un unico movimento, calibrato per desktop, tablet e mobile. |
+| 3 | **Manifesto** | La sezione in pietra si apre come un portale: “Più di un borgo, il cuore di una comunità.”, con i tre “Benvenuti da…” in cornici ad arco (senza basi). |
+| 4 | **Il libro** | Tre capitoli in orizzontale (I · Il Borgo, II · Le Botteghe, III · Le Tradizioni). Ogni capitolo ha una testata da giornale e una fila di archi; l'arco centrale si allarga a tutto schermo e compare il titolo in corsivo, poi una doppia pagina essenziale (un testo di apertura, tre immagini, una breve nota) scorre di lato fino al capitolo successivo. Lo scroll è volutamente compatto: circa 12 schermate su desktop e 9 su mobile per tutti e tre i capitoli. |
 | 5 | **Pillola capitolo** | In basso, durante il libro, indica il capitolo corrente; cliccandola si apre l'indice e si salta al capitolo. |
 | 6 | **Sfoglia il racconto** | Riepilogo dei tre capitoli con collegamento diretto. |
 | 7 | **Partecipa** | Due schede in cornice: attività (apre il modulo di candidatura) e comunità (Instagram). |

@@ -13,8 +13,14 @@
   if (motion && !libs) { root.classList.remove('motion', 'is-gated'); motion = false; }
 
   const isMobile = () => window.innerWidth < 760;
-  const clip = (o) => `inset(${o.t}px ${o.r}px ${o.b}px ${o.l}px round ${o.R || 0}px ${o.R || 0}px ${o.Rb || 0}px ${o.Rb || 0}px)`;
-  const FULL = 'inset(0px 0px 0px 0px round 0px 0px 0px 0px)';
+  const isTablet = () => window.innerWidth >= 760 && window.innerWidth < 1100;
+  // inset con raggi ellittici (rx / ry) negli angoli superiori: stesso formato per tutte le forme,
+  // così GSAP interpola senza salti tra arco, schermo intero e cornice
+  const clip = (o) => {
+    const rx = o.R || 0, ry = o.Ry === undefined ? rx : o.Ry;
+    return `inset(${o.t}px ${o.r}px ${o.b}px ${o.l}px round ${rx}px ${rx}px 0px 0px / ${ry}px ${ry}px 0px 0px)`;
+  };
+  const FULL = 'inset(0px 0px 0px 0px round 0px 0px 0px 0px / 0px 0px 0px 0px)';
 
   let lenis = null;
   let book = null; // { goTo(i), st, tl }
@@ -239,19 +245,23 @@
   let gated = true;
   let ready = false;
 
+  // Arco della soglia: proporzioni per mobile, tablet e desktop
   const archBox = () => {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const w = isMobile() ? vw * 0.6 : Math.min(vw * 0.26, vh * 0.4, 440);
     const h = vh * (isMobile() ? 0.52 : 0.5);
+    const w = Math.min(vw * (isMobile() ? 0.62 : isTablet() ? 0.46 : 0.28), h * 0.74, 460);
     const top = vh * (isMobile() ? 0.12 : 0.125);
     const l = (vw - w) / 2;
     return { t: top, r: l, b: vh - top - h, l, R: w / 2, h };
   };
+  // Cornice finale: riprende l'arco della soglia (arco ribassato su schermi larghi)
   const finBox = () => {
     const vw = window.innerWidth, vh = window.innerHeight;
-    return isMobile()
-      ? { t: vh * 0.15, r: vw * 0.06, b: vh * 0.2, l: vw * 0.06 }
-      : { t: vh * 0.15, r: vw * 0.1, b: vh * 0.14, l: vw * 0.1 };
+    const side = vw * (isMobile() ? 0.06 : isTablet() ? 0.08 : 0.1);
+    const t = vh * (isMobile() ? 0.13 : 0.15);
+    const b = vh * (isMobile() ? 0.2 : 0.14);
+    const fw = vw - side * 2, fh = vh - t - b;
+    return { t, r: side, b, l: side, R: fw / 2, Ry: Math.min(fw / 2, fh * (isMobile() ? 0.42 : 0.34)) };
   };
 
   // stato iniziale: arco chiuso dal basso
@@ -302,8 +312,6 @@
         gate.classList.remove('is-leaving');
         gate.setAttribute('hidden', '');
         gsap.set(gateClip, { clearProps: 'clipPath' });
-        lenis.start();
-        ScrollTrigger.refresh();
       },
     });
     tl.fromTo('.pill', { autoAlpha: 0, y: -28 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'expo.out' }, 1.35);
@@ -312,7 +320,9 @@
       .to(gateClip, { clipPath: FULL, duration: 1.8, ease: 'mura' }, 0.25)
       .to(gateImg, { scale: 1, duration: 2.3, ease: 'mura' }, 0.25)
       .fromTo('.genesi__copy > *', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 1.2, stagger: 0.14, ease: 'power3.out' }, 1.35)
-      .to('.genesi__scroll', { opacity: 1, duration: 0.9 }, 1.8);
+      .to('.genesi__scroll', { opacity: 1, duration: 0.9 }, 1.8)
+      // lo scroll si sblocca appena la foto è a tutto schermo: le due animazioni si passano il testimone
+      .add(() => lenis.start(), 1.7);
   }
   enterBtn.addEventListener('click', enter);
   window.addEventListener('wheel', (e) => { if (gated && ready && e.deltaY > 0) enter(); }, { passive: true });
@@ -325,8 +335,11 @@
 
   // Genesi: la foto a tutto schermo si ritira in una cornice
   const layoutGenesi = () => {
-    const f = finBox(), vh = window.innerHeight;
-    gsap.set(border, { top: f.t - 10, left: f.l - 10, right: f.r - 10, bottom: f.b - 10 });
+    const f = finBox(), vh = window.innerHeight, g = 10;
+    gsap.set(border, {
+      top: f.t - g, left: f.l - g, right: f.r - g, bottom: f.b - g,
+      borderRadius: `${f.R + g}px ${f.R + g}px 0px 0px / ${f.Ry + g}px ${f.Ry + g}px 0px 0px`,
+    });
     gsap.set(caps[0], { left: f.l, top: vh - f.b + 18 });
     gsap.set(caps[1], { right: f.r, top: vh - f.b + 18 });
     if (gated && intro.progress() === 1) {
@@ -342,7 +355,7 @@
     scrollTrigger: { trigger: genesi, start: 'top top', end: '+=100%', pin: true, scrub: 1, invalidateOnRefresh: true },
   })
     .fromTo(frame, { clipPath: FULL }, { clipPath: () => clip(finBox()), ease: 'power2.inOut', duration: 1 }, 0)
-    .fromTo(media, { scale: 1 }, { scale: 1.16, duration: 1 }, 0)
+    .fromTo(media, { scale: 1 }, { scale: 1.1, duration: 1 }, 0)
     .to('[data-genesi-copy]', { opacity: 0, y: -50, duration: 0.45, ease: 'power1.in' }, 0)
     .to('[data-genesi-scroll]', { autoAlpha: 0, duration: 0.15 }, 0)
     .fromTo(border, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.7)
@@ -367,14 +380,13 @@
     onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 1.2, stagger: 0.1, ease: 'power3.out' }),
   });
 
-  // Plinti: gli archi salgono sui piedistalli
+  // Le tre attività: gli archi salgono in sequenza
   ScrollTrigger.create({
     trigger: '[data-plinths]',
     start: 'top 80%',
     once: true,
     onEnter() {
       gsap.to('.plinth__arch', { y: 0, opacity: 1, duration: 1.5, stagger: 0.16, ease: 'expo.out' });
-      gsap.from('.plinth__base i', { scaleX: 0.5, opacity: 0, duration: 1.2, stagger: 0.04, ease: 'expo.out' });
       gsap.from('.plinth figcaption', { opacity: 0, y: 20, duration: 1, stagger: 0.16, delay: 0.3, ease: 'power3.out' });
     },
   });
@@ -420,6 +432,8 @@
     const trackLeft = track.getBoundingClientRect().left;
     const tl = gsap.timeline({ defaults: { ease: 'none' }, paused: true });
     const starts = [];
+    // PACE < 1: lo spostamento orizzontale scorre più veloce dello scroll
+    const PACE = 0.8;
     let x = 0;
 
     chaps.forEach((ch, i) => {
@@ -432,28 +446,28 @@
       const arches = $$('.arch:not(.arch--zoom)', ch);
 
       const target = open.getBoundingClientRect().left - trackLeft;
-      if (i > 0) tl.to(track, { x: -target, duration: target - x });
+      if (i > 0) tl.to(track, { x: -target, duration: (target - x) * PACE });
       x = target;
-      starts.push(tl.duration() - vw * 0.5);
+      starts.push(tl.duration() - vw * 0.5 * PACE);
 
       const ob = open.getBoundingClientRect();
       const sb = slot.getBoundingClientRect();
       const R = sb.width / 2;
       const from = clip({ t: sb.top - ob.top, r: ob.right - sb.right, b: ob.bottom - sb.bottom, l: sb.left - ob.left, R });
-      const Z = vh * 1.15;
+      const Z = vh * 0.9;
 
       tl.addLabel('c' + i)
         .fromTo(zoom, { clipPath: from }, { clipPath: FULL, duration: Z, ease: 'power2.inOut' })
         .fromTo(zimg, { scale: 1.32 }, { scale: 1, duration: Z, ease: 'power2.inOut' }, '<')
         .fromTo(mast, { opacity: 1, y: 0 }, { opacity: 0, y: -40, duration: Z * 0.45, ease: 'power1.in' }, '<')
         .fromTo(arches, { y: 0 }, { y: (k) => (k % 2 ? 40 : 70), duration: Z * 0.6, ease: 'power1.in' }, '<')
-        .fromTo(title, { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: vh * 0.45, ease: 'power2.out' }, `-=${vh * 0.4}`)
+        .fromTo(title, { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: vh * 0.38, ease: 'power2.out' }, `-=${vh * 0.32}`)
         .addLabel('t' + i)
-        .to({}, { duration: vh * 0.35 });
+        .to({}, { duration: vh * 0.18 });
     });
 
     const end = track.scrollWidth - vw;
-    tl.to(track, { x: -end, duration: end - x });
+    tl.to(track, { x: -end, duration: (end - x) * PACE });
 
     book.tl = tl;
     book.st = ScrollTrigger.create({
