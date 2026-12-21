@@ -14,6 +14,8 @@
 
   const isMobile = () => window.innerWidth < 760;
   const isTablet = () => window.innerWidth >= 760 && window.innerWidth < 1100;
+  // Modalità leggera: stesso design, meno lavoro per dispositivi con poca CPU / GPU / memoria
+  const lite = () => root.classList.contains('lite');
   // inset con raggi ellittici (rx / ry) negli angoli superiori: stesso formato per tutte le forme,
   // così GSAP interpola senza salti tra arco, schermo intero e cornice
   const clip = (o) => {
@@ -214,6 +216,54 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
 
+  /* ------------------------------------------------------------------
+     PERFORMANCE
+     1. modalità leggera subito se il dispositivo lo chiede (poca memoria, risparmio dati)
+     2. altrimenti si misura il frame rate reale durante i primi scroll:
+        se resta sotto ~52 fps si passa alla modalità leggera
+     3. le animazioni continue (anelli, badge) girano solo quando sono sullo schermo
+     ------------------------------------------------------------------ */
+  const conn = navigator.connection || {};
+  const fx = new URLSearchParams(location.search).get('fx'); // ?fx=lite | ?fx=full per i test
+  if (fx === 'lite' || (fx !== 'full' && ((navigator.deviceMemory && navigator.deviceMemory <= 2) || conn.saveData))) root.classList.add('lite');
+
+  const liteHooks = [];
+  const enableLite = () => {
+    if (lite()) return;
+    root.classList.add('lite');
+    $$('[data-hpar]').forEach((img) => { img.style.transform = ''; });
+    liteHooks.forEach((fn) => fn());
+    ScrollTrigger.refresh();
+  };
+  (() => {
+    if (lite() || fx === 'full') return;
+    let lastScroll = 0, prev = 0;
+    const samples = [];
+    window.addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
+    const tick = (t) => {
+      if (prev && t - lastScroll < 120 && !document.hidden) samples.push(t - prev);
+      prev = t;
+      if (samples.length >= 150) {
+        const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+        const janky = samples.filter((d) => d > 25).length / samples.length;
+        window.__fxProbe = { avg: +avg.toFixed(1), janky: +janky.toFixed(2) };
+        if (avg > 19 || janky > 0.2) enableLite(); // media sotto ~52 fps o troppi scatti
+        return; // decisione presa una sola volta
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })();
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => e.target.classList.toggle('is-live', e.isIntersecting));
+    }, { rootMargin: '10% 0px' });
+    $$('.ring, .badge').forEach((el) => io.observe(el));
+  } else {
+    $$('.ring, .badge').forEach((el) => el.classList.add('is-live'));
+  }
+
   lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((time) => lenis.raf(time * 1000));
@@ -246,8 +296,15 @@
   let ready = false;
 
   // Arco della soglia: proporzioni per mobile, tablet e desktop
+  // telefono in orizzontale (schermo basso): arco a sinistra, scritta a destra
+  const isShortLand = () => window.innerWidth > window.innerHeight && window.innerHeight < 520;
   const archBox = () => {
     const vw = window.innerWidth, vh = window.innerHeight;
+    if (isShortLand()) {
+      const h = vh * 0.6, w = Math.min(h * 0.74, vw * 0.3);
+      const top = vh * 0.24, l = vw * 0.27 - w / 2;
+      return { t: top, r: vw - l - w, b: vh - top - h, l, R: w / 2, h };
+    }
     const h = vh * (isMobile() ? 0.52 : 0.5);
     const w = Math.min(vw * (isMobile() ? 0.62 : isTablet() ? 0.46 : 0.28), h * 0.74, 460);
     const top = vh * (isMobile() ? 0.12 : 0.125);
@@ -360,16 +417,21 @@
   layoutGenesi();
   ScrollTrigger.addEventListener('refreshInit', layoutGenesi);
 
-  gsap.timeline({
+  const genesiTl = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: { trigger: genesi, start: 'top top', end: '+=100%', pin: true, scrub: 1, invalidateOnRefresh: true },
-  })
+  });
+  genesiTl
     .fromTo(frame, { clipPath: FULL }, { clipPath: () => clip(finBox()), ease: 'power2.inOut', duration: 1 }, 0)
-    .fromTo(media, { scale: 1 }, { scale: 1.1, duration: 1 }, 0)
     .to('[data-genesi-copy]', { opacity: 0, y: -50, duration: 0.45, ease: 'power1.in' }, 0)
     .to('[data-genesi-scroll]', { autoAlpha: 0, duration: 0.15 }, 0)
     .fromTo(border, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.7)
     .fromTo(caps, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3 }, 0.72);
+  // Zoom della foto dentro la cornice che si stringe: è l'unica combinazione costosa per la GPU
+  // (immagine su un livello proprio sotto un ritaglio, misurato). In modalità leggera non si crea.
+  const zoomTweens = [];
+  const addZoom = (tl, tween) => { tl.add(tween, 0); zoomTweens.push(tween); };
+  if (!lite()) addZoom(genesiTl, gsap.fromTo(media, { scale: 1 }, { scale: 1.1, duration: 1, ease: 'none' }));
 
   /* ------------------------------------------------------------------
      Rivelazioni testuali
@@ -402,12 +464,12 @@
   });
 
   // Sezioni in pietra: si aprono come un portale
-  $$('[data-frame-reveal]').forEach((sec) => {
-    gsap.fromTo(sec,
-      { clipPath: 'inset(0% 7% 0% 7% round 48px 48px 0px 0px)' },
-      { clipPath: 'inset(0% 0% 0% 0% round 0px 0px 0px 0px)', ease: 'none',
-        scrollTrigger: { trigger: sec, start: 'top bottom', end: 'top 15%', scrub: true } });
-  });
+  // (in modalità leggera si salta: ritagliare sezioni alte più schermate costa caro)
+  const frameReveals = lite() ? [] : $$('[data-frame-reveal]').map((sec) => gsap.fromTo(sec,
+    { clipPath: 'inset(0% 7% 0% 7% round 48px 48px 0px 0px)' },
+    { clipPath: 'inset(0% 0% 0% 0% round 0px 0px 0px 0px)', ease: 'none',
+      scrollTrigger: { trigger: sec, start: 'top bottom', end: 'top 15%', scrub: true } }));
+  liteHooks.push(() => frameReveals.forEach((t) => { t.scrollTrigger.kill(); t.kill(); gsap.set(t.targets(), { clearProps: 'clipPath' }); }));
 
   /* ------------------------------------------------------------------
      IL LIBRO: tre capitoli in orizzontale
@@ -417,13 +479,28 @@
   const chaps = $$('[data-chap]');
   const parImgs = $$('[data-hpar]', bookEl);
 
-  const updatePar = () => {
-    const vw = window.innerWidth;
-    for (const img of parImgs) {
+  // Parallasse orizzontale: le posizioni si misurano una volta sola (in buildBook),
+  // a ogni fotogramma si usa solo la x della traccia: zero letture di layout durante lo scroll
+  let parBase = [];
+  let lastTrackX = null;
+  const measurePar = () => {
+    parBase = parImgs.map((img) => {
       const r = img.parentElement.getBoundingClientRect();
-      if (r.right < -200 || r.left > vw + 200) continue;
-      const c = (r.left + r.width / 2 - vw / 2) / vw;
-      img.style.transform = `translate3d(${(-c * 7).toFixed(2)}%,0,0)`;
+      return { img, c: r.left + r.width / 2 - track.getBoundingClientRect().left, last: '' };
+    });
+    lastTrackX = null;
+  };
+  const updatePar = () => {
+    if (root.classList.contains('lite')) return;
+    const tx = gsap.getProperty(track, 'x');
+    if (tx === lastTrackX) return;
+    lastTrackX = tx;
+    const vw = window.innerWidth;
+    for (const it of parBase) {
+      const cx = it.c + tx;
+      if (cx < -vw || cx > vw * 2) continue;
+      const v = `translate3d(${(-((cx - vw / 2) / vw) * 7).toFixed(2)}%,0,0)`;
+      if (v !== it.last) { it.img.style.transform = v; it.last = v; }
     }
   };
 
@@ -439,6 +516,7 @@
     gsap.set(track, { x: 0 });
     const vw = window.innerWidth, vh = window.innerHeight;
     book.vw = vw; book.vh = vh;
+    measurePar();
     const trackLeft = track.getBoundingClientRect().left;
     const tl = gsap.timeline({ defaults: { ease: 'none' }, paused: true });
     const starts = [];
@@ -456,7 +534,7 @@
       const arches = $$('.arch:not(.arch--zoom)', ch);
 
       const target = open.getBoundingClientRect().left - trackLeft;
-      if (i > 0) tl.to(track, { x: -target, duration: (target - x) * PACE });
+      if (i > 0) tl.to(track, { x: -target, duration: (target - x) * PACE, force3D: true });
       x = target;
       starts.push(tl.duration() - vw * 0.5 * PACE);
 
@@ -468,7 +546,7 @@
 
       tl.addLabel('c' + i)
         .fromTo(zoom, { clipPath: from }, { clipPath: FULL, duration: Z, ease: 'power2.inOut' })
-        .fromTo(zimg, { scale: 1.32 }, { scale: 1, duration: Z, ease: 'power2.inOut' }, '<')
+        .fromTo(zimg, { scale: lite() ? 1 : 1.32 }, { scale: 1, duration: Z, ease: 'power2.inOut' }, '<')
         .fromTo(mast, { opacity: 1, y: 0 }, { opacity: 0, y: -40, duration: Z * 0.45, ease: 'power1.in' }, '<')
         .fromTo(arches, { y: 0 }, { y: (k) => (k % 2 ? 40 : 70), duration: Z * 0.6, ease: 'power1.in' }, '<')
         .fromTo(title, { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: vh * 0.38, ease: 'power2.out' }, `-=${vh * 0.32}`)
@@ -477,7 +555,7 @@
     });
 
     const end = track.scrollWidth - vw;
-    tl.to(track, { x: -end, duration: (end - x) * PACE });
+    tl.to(track, { x: -end, duration: (end - x) * PACE, force3D: true });
 
     book.tl = tl;
     book.st = ScrollTrigger.create({
@@ -500,6 +578,7 @@
     });
   }
   buildBook();
+  liteHooks.push(() => { buildBook(); ScrollTrigger.sort(); });
 
   /* ------------------------------------------------------------------
      Partecipa: parallasse verticale nelle cornici
@@ -516,28 +595,62 @@
   $$('.mo', momenti).forEach((mo, k) => {
     const s = parseFloat(getComputedStyle(mo).getPropertyValue('--s')) || 1;
     gsap.fromTo(mo,
-      { y: () => window.innerHeight * 0.35 * s, rotate: k % 2 ? 1.5 : -1.5 },
-      { y: () => -window.innerHeight * 0.35 * s, rotate: k % 2 ? -1 : 1, ease: 'none',
+      { y: () => window.innerHeight * 0.35 * s, rotate: () => (lite() ? 0 : k % 2 ? 1.5 : -1.5) },
+      { y: () => -window.innerHeight * 0.35 * s, rotate: () => (lite() ? 0 : k % 2 ? -1 : 1), ease: 'none',
         scrollTrigger: { trigger: momenti, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
   });
-  gsap.fromTo('.momenti__title', { scale: 0.86, opacity: 0.2 }, { scale: 1, opacity: 1, ease: 'none',
-    scrollTrigger: { trigger: momenti, start: 'top 60%', end: 'top -40%', scrub: true } });
+  gsap.fromTo('.momenti__title', { scale: () => (lite() ? 1 : 0.86), opacity: 0.2 }, { scale: 1, opacity: 1, ease: 'none',
+    scrollTrigger: { trigger: momenti, start: 'top 60%', end: 'top -40%', scrub: true, invalidateOnRefresh: true } });
 
   /* ------------------------------------------------------------------
      Finale: VIVI / [lago] / AMO
      ------------------------------------------------------------------ */
   const finale = $('[data-finale]');
   const fMedia = $('[data-finale-media]');
-  gsap.timeline({
+  const fTop = $$('.finale__inner > .rules:first-child, .finale__inner > .finale__line:nth-child(2)', finale);
+  const fBot = $$('.finale__inner > .finale__line:nth-child(4), .finale__inner > .rules:last-child', finale);
+  // "VIVI" e "AMO": l'apertura delle lettere si ottiene spostando ogni lettera (transform),
+  // non con letter-spacing che ricalcolerebbe il testo a ogni fotogramma
+  const splitWord = (el) => {
+    const t = el.textContent.trim();
+    el.setAttribute('aria-label', t);
+    el.innerHTML = t.split('').map((c) => `<span class="fch" aria-hidden="true">${c}</span>`).join('');
+    return $$('.fch', el);
+  };
+  const fWords = [splitWord($('[data-finale-a]')), splitWord($('[data-finale-b]'))];
+  const fState = { p: 0 };
+  let fBox = null;
+  const measureFinale = () => {
+    const r = fMedia.getBoundingClientRect();
+    fBox = { W: r.width, H: r.height, w0: window.innerWidth * (isMobile() ? 0.4 : 0.22),
+      fs: parseFloat(getComputedStyle($('[data-finale-a]')).fontSize) };
+  };
+  const drawFinale = () => {
+    if (!fBox) measureFinale();
+    const p = fState.p, { W, H, w0, fs } = fBox;
+    const w = w0 + (W - w0) * p, h = H * p;
+    const t = (H - h) / 2, l = (W - w) / 2;
+    fMedia.style.clipPath = clip({ t, r: l, b: t, l, R: w / 2, Ry: Math.min(h * 0.62, w / 2) });
+    const dy = (H - h) / 2;
+    gsap.set(fTop, { y: dy, force3D: true });
+    gsap.set(fBot, { y: -dy, force3D: true });
+    const spread = 0.11 * fs * (1 - p);
+    fWords.forEach((chars) => {
+      const n = chars.length;
+      chars.forEach((c, i) => { c.style.transform = `translate3d(${((i - (n - 1) / 2) * spread).toFixed(2)}px,0,0)`; });
+    });
+  };
+  ScrollTrigger.addEventListener('refreshInit', () => { fBox = null; });
+  const finaleTl = gsap.timeline({
     defaults: { ease: 'power2.inOut' },
-    scrollTrigger: { trigger: finale, start: 'top top', end: '+=120%', pin: true, scrub: 1, invalidateOnRefresh: true },
+    scrollTrigger: { trigger: finale, start: 'top top', end: '+=120%', pin: true, scrub: 1, invalidateOnRefresh: true,
+      onRefresh: () => { measureFinale(); drawFinale(); } },
   })
-    .fromTo(fMedia, { height: 0, width: () => (isMobile() ? '40vw' : '22vw') },
-      { height: () => window.innerHeight * (isMobile() ? 0.36 : 0.42), width: () => (isMobile() ? '86vw' : '64vw'), duration: 1 })
-    .fromTo($('img', fMedia), { scale: 1.45 }, { scale: 1, duration: 1 }, 0)
-    .fromTo('[data-finale-a]', { letterSpacing: '0.12em' }, { letterSpacing: '0.01em', duration: 1 }, 0)
-    .fromTo('[data-finale-b]', { letterSpacing: '0.12em' }, { letterSpacing: '0.01em', duration: 1 }, 0)
+    .fromTo(fState, { p: 0 }, { p: 1, duration: 1, onUpdate: drawFinale })
     .fromTo('[data-finale-script]', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }, 0.7);
+  if (!lite()) addZoom(finaleTl, gsap.fromTo($('img', fMedia), { scale: 1.45 }, { scale: 1, duration: 1, ease: 'power2.inOut' }));
+  liteHooks.push(() => zoomTweens.forEach((t) => { t.kill(); gsap.set(t.targets(), { clearProps: 'transform' }); }));
+  drawFinale();
 
   /* ------------------------------------------------------------------
      Resize

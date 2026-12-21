@@ -78,3 +78,18 @@ Poi apri http://localhost:8080.
 ## Linguaggio visivo: l'arco
 
 Tutte le foto hanno la sommità ad arco, come le porte del borgo (verticali a tutto sesto, orizzontali ribassate): nessuno spigolo vivo accanto agli archi animati.
+
+## Performance e dispositivi
+
+Obiettivo: animazioni fluide (60 fps) anche su telefoni datati e computer senza scheda grafica dedicata.
+
+- **Nessun ricalcolo di impaginazione durante lo scroll**: il finale “Vivi / Amo” usa solo spostamenti e ritagli (non larghezza, altezza o spaziatura delle lettere); il parallasse dei capitoli misura le foto una sola volta.
+- **Livelli GPU solo quando servono**: nessun `will-change` permanente (misurato: peggiorava); GSAP promuove gli elementi solo mentre si muovono. La striscia dei capitoli e le righe del finale restano su un livello stabile per evitare ridisegni a ogni cambio di fase.
+- **Animazioni continue in pausa fuori schermo** (anelli e badge rotanti).
+- **Immagini responsive** (`srcset` / `sizes`, varianti `-w480`, `-w800`, `-w960`, `-w1280`): ogni dispositivo scarica e decodifica la dimensione che gli serve. Primo caricamento su iPhone: da ~2,1 MB a ~1,3 MB; pagina intera su desktop: da ~4,8 MB a ~3,4 MB.
+- **Modalità leggera automatica** (classe `lite` su `<html>`): si attiva se il dispositivo ha poca memoria o chiede il risparmio dati, oppure se durante i primi secondi di scroll la media scende sotto ~52 fps o più del 20% dei fotogrammi va a scatti. Il disegno resta identico; si tolgono solo zoom delle foto dentro le cornici, parallasse orizzontale, rotazioni del collage, ritaglio d'ingresso delle sezioni in pietra e rotazioni continue.
+- Test: `?fx=full` forza la versione completa, `?fx=lite` la versione leggera. Dopo i primi scroll, `window.__fxProbe` riporta la misura usata per decidere.
+- Cache Vercel: font e librerie 1 anno, immagini 1 giorno (+7 di rivalidazione), CSS e JS sempre rivalidati.
+
+Misure in laboratorio (Chromium senza GPU, quindi scenario peggiore): telefono simulato con CPU rallentata 6× e schermo ad alta densità, modalità leggera tra 55 e 60 fps in tutte le sezioni.
+
