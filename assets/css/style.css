@@ -39,6 +39,8 @@
 /* ---------- Reset ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* nessuno sbordo orizzontale: su mobile la pagina non deve mai diventare più larga dello schermo */
+html, body { overflow-x: clip; }
 body {
   margin: 0;
   background: var(--paper) var(--texture) repeat;
@@ -163,9 +165,8 @@ svg { display: block; }
    NAV PILL
    ========================================================================== */
 .pill {
-  position: fixed; top: 16px; left: 50%; z-index: 70;
-  display: flex; height: 52px;
-  transform: translateX(-50%);
+  position: fixed; top: 16px; left: 0; right: 0; z-index: 70;
+  display: flex; width: max-content; height: 52px; margin-inline: auto;
   background: var(--paper) var(--texture); background-size: 900px;
   border: 1px solid var(--ink);
   box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px rgba(61,59,56,.35);
@@ -175,7 +176,7 @@ svg { display: block; }
 .pill__cell + .pill__cell { border-left: 1px solid var(--ink); }
 .pill__cell:hover { background-color: rgba(168,138,92,.14); }
 .pill__tower { width: 17px; height: 22px; }
-.pill__waves { width: 24px; height: 13px; }
+.pill__ig svg { width: 21px; height: 21px; }
 .pill__burger { position: relative; width: 66px; color: var(--ink); }
 .pill__burger i { position: absolute; left: 50%; width: 24px; height: 1.5px; margin-left: -12px; background: currentColor; transition: transform .6s var(--ease), opacity .3s; }
 .pill__burger i:nth-of-type(1) { top: calc(50% - 7px); }
@@ -195,9 +196,8 @@ svg { display: block; }
 .menu { transition: visibility 0s 1s; }
 .menu.is-open { transition-delay: 0s; }
 .menu__panel {
-  position: absolute; top: 10px; left: 50%;
-  width: min(580px, calc(100vw - 20px)); max-height: calc(100svh - 20px); overflow: auto;
-  transform: translateX(-50%);
+  position: absolute; top: 10px; left: 0; right: 0; margin-inline: auto;
+  width: min(580px, calc(100% - 20px)); max-height: calc(100svh - 20px); overflow: auto;
   padding: 92px clamp(18px, 4vw, 40px) 26px;
   background: var(--paper) var(--texture); background-size: 900px;
   border: 1px solid var(--ink);
@@ -449,7 +449,7 @@ html:not(.motion) .sp, html:not(.motion) .sp--low { transform: none; }
 /* ==========================================================================
    MOMENTI
    ========================================================================== */
-.momenti { position: relative; height: 290svh; }
+.momenti { position: relative; height: 290svh; overflow-x: clip; }
 .momenti__center { position: sticky; top: 0; height: 100svh; display: grid; place-content: center; text-align: center; z-index: 1; }
 .momenti__title { font-family: var(--f-script); font-weight: 400; font-size: clamp(96px, 15vw, 250px); line-height: 1.05; color: var(--gold); }
 .momenti__sub { font-family: var(--f-display); font-size: 15px; letter-spacing: .28em; text-transform: uppercase; color: var(--ink-soft); }
@@ -642,7 +642,7 @@ html:not(.motion) .sp, html:not(.motion) .sp--low { transform: none; }
   .card2 .btn-dark { font-size: 15px; letter-spacing: .14em; padding: 0 16px; }
 
   .momenti { height: 240svh; }
-  .mo { width: calc(var(--w) * 2.2); }
+  .mo { width: calc(var(--w) * 2.2); left: clamp(4vw, var(--l), calc(96vw - var(--w) * 2.2)); }
 
   .finale__line { grid-template-columns: 1fr; justify-items: center; gap: 0; }
   .finale__side { display: none; }
@@ -663,3 +663,22 @@ html:not(.motion) .sp, html:not(.motion) .sp--low { transform: none; }
 /* Inquadrature specifiche */
 #cap-3 .chap__zoom img { object-position: 34% 50%; }
 .genesi__media img { object-position: 50% 62%; }
+
+/* ==========================================================================
+   LINGUAGGIO AD ARCO
+   Ogni foto ha la sommità ad arco, come le porte del borgo: niente spigoli vivi
+   accanto agli archi. Verticali: arco a tutto sesto. Orizzontali: arco ribassato.
+   ========================================================================== */
+.sp__media, .card2__media, .mo, .finale__media { border-radius: 50% 50% 0 0 / 34% 34% 0 0; isolation: isolate; }
+.sp--tall .sp__media, .sp--mid .sp__media, .sp--reel .sp__media, .mo--p { border-radius: 999px 999px 0 0; }
+.sp__media { box-shadow: 0 0 0 6px var(--paper), 0 0 0 7px var(--gold-soft); }
+.chap--stone .sp__media { box-shadow: 0 0 0 6px var(--stone), 0 0 0 7px var(--gold-soft); }
+.card2__media { border-radius: 50% 50% 0 0 / 40% 40% 0 0; }
+.mo { overflow: hidden; }
+.finale__media { border-radius: 50% 50% 0 0 / 62% 62% 0 0; }
+@media (max-width: 760px) {
+  .sp__media { box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--gold-soft); }
+  .chap--stone .sp__media { box-shadow: 0 0 0 4px var(--stone), 0 0 0 5px var(--gold-soft); }
+  .sp--wide .sp__media { border-radius: 50% 50% 0 0 / 46% 46% 0 0; }
+}
+
