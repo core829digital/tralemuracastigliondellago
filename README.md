@@ -17,7 +17,7 @@ Il sito è pensato come un libro da sfogliare: si entra da una soglia, si attrav
 | 4 | **Il libro** | Tre capitoli in orizzontale (I · Il Borgo, II · Insieme, III · Le Tradizioni). Ogni capitolo ha una testata da giornale e una fila di archi; l'arco centrale si allarga a tutto schermo e compare il titolo in corsivo, poi una doppia pagina essenziale (un testo di apertura, tre immagini, una breve nota) scorre di lato fino al capitolo successivo. Lo scroll è volutamente compatto: circa 12 schermate su desktop e 9 su mobile per tutti e tre i capitoli. |
 | 5 | **Pillola capitolo** | In basso, durante il libro, indica il capitolo corrente; cliccandola si apre l'indice e si salta al capitolo. |
 | 6 | **Sfoglia il racconto** | Riepilogo dei tre capitoli con collegamento diretto. |
-| 7 | **Partecipa** | Due schede in cornice: attività (“Entra nella rete”, apre il modulo) e comunità (Instagram). |
+| 7 | **Partecipa** | Due schede in cornice: attività (“Entra nella rete”, apre il modulo) e comunità (Instagram e Facebook). |
 | 8 | **Momenti** | Fotografie sospese che scorrono a velocità diverse attorno al titolo. |
 | 9 | **Finale** | “VIVI · AMO”: la foto del lago si apre tra le due parole, con “Castiglione del Lago” in corsivo. |
 | 10 | **Footer** | Collegamenti, contatti, firma del progetto e **crediti fotografici** (obbligatori per le licenze Creative Commons). |
@@ -72,7 +72,7 @@ Poi apri http://localhost:8080.
 - [ ] **Foto originali**: sostituire la copertina del reel con il file originale e, idealmente, le foto Commons con uno shooting dedicato del borgo e delle attività.
 - [ ] **Contenuti**: far confermare al cliente i testi su attività, tradizioni ed eventi.
 - [ ] **Modulo “Entra nella rete”**: oggi mostra solo il messaggio di conferma. Va collegato a un endpoint (Vercel Function, Formspree o simili) e a un'informativa privacy vera.
-- [ ] **Link Facebook**: sostituire il link di ricerca con l'URL esatto della pagina.
+- [x] **Link Facebook**: inserito (barra in alto, menu, Partecipa, footer). Se possibile, sostituire il link di condivisione con l'indirizzo diretto della pagina.
 - [ ] **Lancio**: togliere `noindex` da `index.html` e da `vercel.json`, aggiungere dominio, immagine Open Graph dedicata, sitemap e analytics con consenso cookie.
 
 ## Linguaggio visivo: l'arco

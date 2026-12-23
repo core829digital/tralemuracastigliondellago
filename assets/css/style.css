@@ -217,7 +217,7 @@ svg { display: block; }
 .menu__nav a svg { width: 12px; height: 12px; color: var(--gold); transform: scale(0) rotate(-90deg); transition: transform .6s var(--ease); }
 .menu__nav a:hover { color: var(--gold); }
 .menu__nav a:hover svg, .menu__nav a:focus-visible svg { transform: scale(1) rotate(0); }
-.menu__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.menu__actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
 .btn-block {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   min-height: 92px; padding: 14px; background: var(--ink); color: var(--paper);
@@ -442,9 +442,15 @@ html:not(.motion) .sp, html:not(.motion) .sp--low { transform: none; }
 .card2__label { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 4px 0 6px; border-bottom: 1px solid var(--ink); }
 .card2__label h3 { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 3vw, 44px); line-height: 1; text-transform: uppercase; padding-top: 4px; }
 .card2 .btn-dark { margin: 4px 12px 0; }
+.card2__btns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 4px 12px 0; }
+.card2__btns .btn-dark { margin: 0; padding: 0 16px; }
+.btn-dark .btn-dark__ico { width: 18px; height: 18px; }
+.btn-dark:hover .btn-dark__ico, .btn-dark:focus-visible .btn-dark__ico { transform: none; }
 .card2__list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-family: var(--f-display); font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
-.card2__list li { display: flex; align-items: center; gap: 22px; }
-.card2__list li + li::before { content: ""; width: 5px; height: 5px; transform: rotate(45deg); background: var(--gold-soft); margin-left: -22px; margin-right: 0; position: relative; left: -8px; }
+.card2__list li { display: flex; align-items: center; }
+.card2__list li + li::before { content: ""; flex: none; width: 5px; height: 5px; transform: rotate(45deg); background: var(--gold-soft); margin: 0 8.5px 0 -13.5px; }
+.card2__list .card2__handle { flex-basis: 100%; justify-content: center; letter-spacing: .08em; }
+.card2__list .card2__handle::before { display: none; }
 
 /* ==========================================================================
    MOMENTI
@@ -652,8 +658,19 @@ html:not(.motion) .sp, html:not(.motion) .sp--low { transform: none; }
   .footer__word { font-size: 10.6vw; letter-spacing: .08em; margin-right: -.08em; }
   .footer__legal { justify-content: center; text-align: center; }
   .chapter-pill { font-size: 14px; padding: 11px 16px 9px; gap: 10px; }
-  .menu__actions { grid-template-columns: 1fr; }
-  .btn-block { min-height: 64px; flex-direction: row; }
+  .menu__actions { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+  .menu__actions > :last-child { grid-column: 1 / -1; }
+  .btn-block { min-height: 58px; flex-direction: row; gap: 8px; padding: 10px; font-size: 14px; letter-spacing: .12em; }
+  .card2__btns { gap: 10px; margin: 4px 4px 0; }
+  .card2__btns .btn-dark { padding: 0 10px; gap: 10px; }
+}
+
+@media (max-height: 640px) and (max-width: 760px) {
+  .menu__panel { padding-top: 76px; padding-bottom: 18px; }
+  .menu__nav a { font-size: clamp(28px, 5.4svh, 44px); padding: 8px 0 5px; }
+  .menu__actions { margin-top: 14px; }
+  .btn-block { min-height: 50px; }
+  .menu__script { margin-top: 10px; font-size: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

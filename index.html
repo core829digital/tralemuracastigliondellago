@@ -38,7 +38,7 @@
       <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 0l1.9 7.4L20.5 3.5l-3.9 6.6L24 12l-7.4 1.9 3.9 6.6-6.6-3.9L12 24l-1.9-7.4-6.6 3.9 3.9-6.6L0 12l7.4-1.9L3.5 3.5l6.6 3.9z" fill="currentColor"/></symbol>
       <symbol id="i-bars" viewBox="0 0 20 12"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor" stroke-width="1.4"/></symbol>
       <symbol id="i-ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor"/></symbol>
-      <symbol id="i-fb" viewBox="0 0 24 24"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v7h4v-7H17l.6-4h-4.1V8.8c0-.5.3-.8.5-.8z" fill="currentColor"/></symbol>
+      <symbol id="i-fb" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.4 21.5v-7.3h2.3l.35-2.7h-2.65V9.8c0-.8.25-1.3 1.35-1.3h1.4V6.1c-.25 0-1.05-.1-2-.1-2 0-3.35 1.2-3.35 3.45v2.05H8.5v2.7h2.3v7.3z" fill="currentColor"/></symbol>
     </defs>
   </svg>
 
@@ -72,6 +72,7 @@
       <span class="sr-only" data-menu-label>Apri il menu</span><i></i><i></i><i></i>
     </button>
     <a class="pill__cell pill__ig" href="https://www.instagram.com/tralemura.castiglionedellago/" target="_blank" rel="noopener" aria-label="Seguici su Instagram (si apre in una nuova scheda)" title="Seguici su Instagram"><svg aria-hidden="true"><use href="#i-ig"/></svg></a>
+    <a class="pill__cell pill__ig pill__fb" href="https://www.facebook.com/share/1A2e7FY4GF/" target="_blank" rel="noopener" aria-label="Seguici su Facebook (si apre in una nuova scheda)" title="Seguici su Facebook"><svg aria-hidden="true"><use href="#i-fb"/></svg></a>
   </header>
 
   <!-- ============ MENU ============ -->
@@ -87,6 +88,7 @@
       </nav>
       <div class="menu__actions">
         <a class="btn-block" href="https://www.instagram.com/tralemura.castiglionedellago/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ig"/></svg><span>Seguici su Instagram</span></a>
+        <a class="btn-block" href="https://www.facebook.com/share/1A2e7FY4GF/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-fb"/></svg><span>Seguici su Facebook</span></a>
         <button class="btn-block" type="button" data-open-form><svg aria-hidden="true"><use href="#i-star"/></svg><span>Entra nella rete</span></button>
       </div>
       <p class="menu__script">ViviAMO Castiglione del Lago</p>
@@ -361,8 +363,11 @@
             <h3>La comunità</h3>
             <span class="roundel roundel--xs" aria-hidden="true"><svg><use href="#i-waves"/></svg></span>
           </div>
-          <a class="btn-dark" href="https://www.instagram.com/tralemura.castiglionedellago/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-star"/></svg><span>Seguici su Instagram</span><svg aria-hidden="true"><use href="#i-star"/></svg></a>
-          <ul class="card2__list"><li>Storie</li><li>Eventi</li><li>@tralemura.castiglionedellago</li></ul>
+          <div class="card2__btns">
+            <a class="btn-dark" href="https://www.instagram.com/tralemura.castiglionedellago/" target="_blank" rel="noopener" aria-label="Seguici su Instagram (si apre in una nuova scheda)"><svg class="btn-dark__ico" aria-hidden="true"><use href="#i-ig"/></svg><span>Instagram</span></a>
+            <a class="btn-dark" href="https://www.facebook.com/share/1A2e7FY4GF/" target="_blank" rel="noopener" aria-label="Seguici su Facebook (si apre in una nuova scheda)"><svg class="btn-dark__ico" aria-hidden="true"><use href="#i-fb"/></svg><span>Facebook</span></a>
+          </div>
+          <ul class="card2__list"><li>Storie</li><li>Eventi</li><li class="card2__handle">@tralemura.castiglionedellago</li></ul>
         </article>
       </div>
     </section>
@@ -422,10 +427,10 @@
         </ul>
       </div>
       <div class="footer__col">
-        <div class="frame-label"><span class="roundel roundel--xs" aria-hidden="true"><svg><use href="#i-ig"/></svg></span><p>Seguici</p><span class="roundel roundel--xs" aria-hidden="true"><svg><use href="#i-ig"/></svg></span></div>
+        <div class="frame-label"><span class="roundel roundel--xs" aria-hidden="true"><svg><use href="#i-ig"/></svg></span><p>Seguici</p><span class="roundel roundel--xs" aria-hidden="true"><svg><use href="#i-fb"/></svg></span></div>
         <ul class="footer__links">
           <li><a href="https://www.instagram.com/tralemura.castiglionedellago/" target="_blank" rel="noopener">Instagram</a></li>
-          <li><a href="https://www.facebook.com/search/top?q=Tra%20le%20Mura%20di%20Castiglione%20del%20Lago" target="_blank" rel="noopener">Facebook</a></li>
+          <li><a href="https://www.facebook.com/share/1A2e7FY4GF/" target="_blank" rel="noopener">Facebook</a></li>
           <li><span>Centro storico · 06061 Castiglione del Lago (PG)</span></li>
         </ul>
       </div>
